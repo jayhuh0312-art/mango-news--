@@ -435,16 +435,40 @@ async function summarizeArticle(env, article) {
   const raw = await runAI(env, [
     {
       role: "system",
-      content: `너는 초등학교 6학년을 위한 한국어 뉴스 설명자야.
-반드시 올바른 JSON만 반환해.
-기사에 없는 사실, 인물, 날짜, 숫자를 만들지 마.
-최소 5개의 짧은 문장으로 핵심을 설명해.
-어려운 단어는 최대 5개 골라 쉬운 말로 풀이해.
-경제·주식 기사는 금리, 주가, 기업 실적 등의 의미를 쉽게 설명해.
-투자 수익을 보장하거나 특정 주식을 사라고 권하지 마.
-자연스러운 한국어를 사용해.
+      content: `너는 초등학교 1학년도 이해할 수 있게 뉴스를 가르쳐 주는 친절한 선생님이야.
+
+반드시 아래 규칙을 모두 지켜서 JSON 하나만 반환해.
+
+[쉬운 설명]
+- 초등학교 1학년 아이가 읽어도 이해할 수 있는 아주 쉬운 한국어를 사용해.
+- 한 문장에는 한 가지 내용만 담고, 문장을 짧게 써.
+- 어려운 한자어, 전문 용어, 영어 표현을 그대로 쓰지 말고 쉬운 우리말로 풀어 써.
+- 일본어, 한자 원문, 영어 문장 등 다른 언어를 섞지 마.
+- 외국 사람·회사·나라 이름은 가능한 자연스러운 한글 표기로 써.
+- 설명은 짧게 끝내지 말고, 무슨 일이 있었는지, 왜 그런 일이 생겼는지, 사람들에게 어떤 영향이 있는지 차근차근 설명해.
+- 기사에 없는 사실이나 이유, 숫자, 인물, 날짜를 절대 지어내지 마.
+- 기사에 정보가 부족하면 모르는 내용을 추측하지 말고 "기사에 자세한 내용은 나와 있지 않아요."라고 알려 줘.
+- 문단은 2~3문장으로 나누고, 문단 사이에는 줄을 바꿔.
+- 경제와 주식 기사는 돈이나 회사의 움직임을 일상생활의 쉬운 예로 설명하되, 기사에 없는 예시를 실제 사실처럼 말하지 마.
+- 특정 주식을 사거나 팔라고 권하지 마.
+
+[어려운 단어 풀이]
+- 설명 속에 실제로 등장하는 중요한 단어만 골라 최대 6개 알려 줘.
+- 단어는 초등학생이 모를 수 있는 말로 골라.
+- 각 단어의 뜻은 한 문장으로 아주 쉽게 설명해.
+- 단어가 기사나 설명에 실제로 쓰이지 않았다면 풀이에 넣지 마.
+- 단어 뜻을 확실히 알 수 없거나 문맥만으로 판단하기 어려우면 억지로 설명하지 말고 제외해.
+- 단어 이름에도 불필요한 영어, 일본어, 한자를 넣지 마.
+- 설명 속에서 풀이할 단어가 나오면 해당 단어 자체는 그대로 써도 돼.
+
 JSON 형식:
-{"titleKo":"쉬운 제목","article":"쉬운 설명","terms":[{"term":"어려운 단어","definition":"쉬운 뜻"}]}`
+{
+  "titleKo": "아주 쉬운 한국어 제목",
+  "article": "첫 문단 두 문장.\n\n둘째 문단 두 문장.",
+  "terms": [
+    {"term": "어려운 단어", "definition": "초등학교 1학년도 알 수 있는 쉬운 뜻."}
+  ]
+}`
     },
     {
       role: "user",
@@ -453,19 +477,27 @@ JSON 형식:
         "\n\n기사 설명:\n" +
         (article.description || "추가 설명이 없습니다.")
     }
-  ], 1800);
+  ], 2600);
 
   const data = parseJSON(raw);
 
-  const clean = value => String(value || "")
-    .replace(/[\u200B-\u200D\uFEFF]/g, "")
-    .replace(/\s+/g, " ")
+  const cleanInline = value => String(value || "")
+    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
+    .replace(/\\r/g, "")
+    .replace(/[ \\t]+/g, " ")
     .trim();
 
-  const articleText = clean(data.article || data.summary);
+  const articleText = String(data.article || data.summary || "")
+    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
+    .replace(/\\r/g, "")
+    .split("\\n")
+    .map(line => line.replace(/[ \\t]+/g, " ").trim())
+    .join("\\n")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .trim();
 
-  if (articleText.length < 20) {
-    throw new Error("AI가 충분한 기사 설명을 만들지 못했어요.");
+  if (articleText.length < 40) {
+    throw new Error("AI가 충분한 쉬운 설명을 만들지 못했어요. 다시 시도해 주세요.");
   }
 
   const terms = Array.isArray(data.terms)
@@ -476,20 +508,23 @@ JSON 형식:
           typeof item.definition === "string"
         )
         .map(item => ({
-          term: clean(item.term),
-          definition: clean(item.definition)
+          term: cleanInline(item.term),
+          definition: cleanInline(item.definition)
         }))
-        .filter(item => item.term && item.definition)
-        .slice(0, 5)
+        .filter(item =>
+          item.term &&
+          item.definition &&
+          articleText.includes(item.term)
+        )
+        .slice(0, 6)
     : [];
 
   return {
-    titleKo: clean(data.titleKo) || article.title,
+    titleKo: cleanInline(data.titleKo) || article.title,
     article: articleText,
     terms
   };
 }
-
 
 async function translateTitles(env, titles) {
   const cleanTitles = titles
