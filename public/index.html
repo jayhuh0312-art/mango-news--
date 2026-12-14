@@ -806,7 +806,12 @@ function renderEasyExplanation(container, text, terms) {
   // AI가 줄바꿈을 문자 그대로 "\\n"으로 보내는 경우도 실제 줄바꿈으로 바꿉니다.
   const normalizedText = String(text || "")
     .replace(/\r\n?/g, "\n")
-    .replace(/[\\/]+n/g, "\n")
+    // AI 응답에 줄바꿈 표식이 여러 형태로 섞여도 실제 줄바꿈으로 통일합니다.
+    .replace(/(?:\\+|\/+)[ \t]*n/gi, "\n")
+    .replace(/\\n/gi, "\n")
+    .replace(/\/n/gi, "\n")
+    // 줄바꿈 표식으로 단독 사용된 슬래시도 화면에 남기지 않습니다.
+    .replace(/[ \t]*\/[ \t]*(?=\n|$)/g, "\n")
     .trim();
 
   normalizedText.split(/\n\s*\n/).forEach(paragraphText => {
