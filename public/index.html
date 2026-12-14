@@ -803,41 +803,53 @@ function renderEasyExplanation(container, text, terms) {
     .map(item => String(item.term))
     .sort((a, b) => b.length - a.length);
 
-  String(text).split(/\n\s*\n/).forEach(paragraphText => {
+  // AI가 줄바꿈을 문자 그대로 "\\n"으로 보내는 경우도 실제 줄바꿈으로 바꿉니다.
+  const normalizedText = String(text || "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\/n/g, "\n")
+    .trim();
+
+  normalizedText.split(/\n\s*\n/).forEach(paragraphText => {
     const paragraph = document.createElement("p");
     paragraph.className = "ai-paragraph";
-    let remaining = paragraphText;
 
-    while (remaining.length) {
-      let nextIndex = -1;
-      let nextTerm = "";
+    const lines = paragraphText.split("\n");
+    lines.forEach((line, lineIndex) => {
+      if (lineIndex > 0) paragraph.appendChild(document.createElement("br"));
 
-      for (const term of sortedTerms) {
-        const index = remaining.indexOf(term);
-        if (index !== -1 && (nextIndex === -1 || index < nextIndex)) {
-          nextIndex = index;
-          nextTerm = term;
+      let remaining = line;
+      while (remaining.length) {
+        let nextIndex = -1;
+        let nextTerm = "";
+
+        for (const term of sortedTerms) {
+          const index = remaining.indexOf(term);
+          if (index !== -1 && (nextIndex === -1 || index < nextIndex)) {
+            nextIndex = index;
+            nextTerm = term;
+          }
         }
+
+        if (nextIndex === -1) {
+          paragraph.appendChild(document.createTextNode(remaining));
+          break;
+        }
+
+        if (nextIndex > 0) {
+          paragraph.appendChild(
+            document.createTextNode(remaining.slice(0, nextIndex))
+          );
+        }
+
+        const underline = document.createElement("span");
+        underline.className = "ai-highlight";
+        underline.textContent = nextTerm;
+        paragraph.appendChild(underline);
+
+        remaining = remaining.slice(nextIndex + nextTerm.length);
       }
-
-      if (nextIndex === -1) {
-        paragraph.appendChild(document.createTextNode(remaining));
-        break;
-      }
-
-      if (nextIndex > 0) {
-        paragraph.appendChild(
-          document.createTextNode(remaining.slice(0, nextIndex))
-        );
-      }
-
-      const underline = document.createElement("span");
-      underline.className = "ai-highlight";
-      underline.textContent = nextTerm;
-      paragraph.appendChild(underline);
-
-      remaining = remaining.slice(nextIndex + nextTerm.length);
-    }
+    });
 
     container.appendChild(paragraph);
   });
