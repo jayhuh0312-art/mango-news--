@@ -803,35 +803,41 @@ function renderEasyExplanation(container, text, terms) {
     .map(item => String(item.term))
     .sort((a, b) => b.length - a.length);
 
-  const escaped = sortedTerms.map(term =>
-    term.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\async function summarize(article) {")
-  );
-
-  const pattern = escaped.length
-    ? new RegExp("(" + escaped.join("|") + ")", "g")
-    : null;
-
-  String(text).split(/\\n\\s*\\n/).forEach(paragraphText => {
+  String(text).split(/\n\s*\n/).forEach(paragraphText => {
     const paragraph = document.createElement("p");
     paragraph.className = "ai-paragraph";
+    let remaining = paragraphText;
 
-    const parts = pattern
-      ? paragraphText.split(pattern)
-      : [paragraphText];
+    while (remaining.length) {
+      let nextIndex = -1;
+      let nextTerm = "";
 
-    parts.forEach(part => {
-      if (!part) return;
-
-      const isTerm = sortedTerms.includes(part);
-      if (isTerm) {
-        const underline = document.createElement("span");
-        underline.className = "ai-highlight";
-        underline.textContent = part;
-        paragraph.appendChild(underline);
-      } else {
-        paragraph.appendChild(document.createTextNode(part));
+      for (const term of sortedTerms) {
+        const index = remaining.indexOf(term);
+        if (index !== -1 && (nextIndex === -1 || index < nextIndex)) {
+          nextIndex = index;
+          nextTerm = term;
+        }
       }
-    });
+
+      if (nextIndex === -1) {
+        paragraph.appendChild(document.createTextNode(remaining));
+        break;
+      }
+
+      if (nextIndex > 0) {
+        paragraph.appendChild(
+          document.createTextNode(remaining.slice(0, nextIndex))
+        );
+      }
+
+      const underline = document.createElement("span");
+      underline.className = "ai-highlight";
+      underline.textContent = nextTerm;
+      paragraph.appendChild(underline);
+
+      remaining = remaining.slice(nextIndex + nextTerm.length);
+    }
 
     container.appendChild(paragraph);
   });
