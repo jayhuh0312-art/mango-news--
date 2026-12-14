@@ -242,10 +242,13 @@
           return;
         }
 
+        const titleElements = [];
         for (const article of data.articles) {
           const card = makeElement('article', 'article');
           const source = makeElement(
-            'div', 'source', article.domain || '뉴스 출처'
+            'div', 'source',
+            (article.region === '해외' ? '🌍 해외 · ' : '🇰🇷 국내 · ') +
+            (article.domain || '뉴스 출처')
           );
           const title = makeElement(
             'h3', '', article.title || '제목 없음'
@@ -262,11 +265,52 @@
 
           card.append(source, title, date, link);
           articlesBox.append(card);
+
+          if (article.region === '해외' && article.title) {
+            titleElements.push({ original: article.title, element: title });
+          }
         }
 
         statusBox.textContent =
           '뉴스 ' + data.articles.length +
-          '개를 불러왔어요! 원문 링크에서 자세한 내용을 확인하세요.';
+          '개를 불러왔어요! 해외 뉴스 제목은 한국어로 번역하고 있어요.';
+
+        if (titleElements.length) {
+          try {
+            const translationResponse = await fetch('/api/translate-titles', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                titles: titleElements.map(item => item.original)
+              })
+            });
+
+            if (!translationResponse.ok) {
+              throw new Error('번역 서버 응답 오류');
+            }
+
+            const translationData = await translationResponse.json();
+            const translated = new Map(
+              (translationData.translations || []).map(item =>
+                [item.original, item.translation]
+              )
+            );
+
+            for (const item of titleElements) {
+              const koreanTitle = translated.get(item.original);
+              if (koreanTitle) item.element.textContent = koreanTitle;
+            }
+
+            statusBox.textContent =
+              '뉴스 ' + data.articles.length +
+              '개를 불러왔어요! 해외 뉴스 제목도 한국어로 번역했어요.';
+          } catch (translationError) {
+            console.error('제목 번역 실패:', translationError);
+            statusBox.textContent =
+              '뉴스 ' + data.articles.length +
+              '개를 불러왔어요. 일부 해외 제목은 원문으로 표시돼요.';
+          }
+        }
       } catch (error) {
         statusBox.textContent =
           '뉴스를 불러오지 못했어요. 서버 연결을 확인한 뒤 다시 시도해 주세요. (' +
