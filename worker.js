@@ -393,18 +393,48 @@ function parseJSON(raw) {
   const cleaned = String(raw || "")
     .replace(/^\uFEFF/, "")
     .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/i, "")
+    .replace(/^\x60{3}(?:json)?\s*/i, "")
+    .replace(/\s*\x60{3}$/i, "")
     .trim();
 
   const first = cleaned.indexOf("{");
   const last = cleaned.lastIndexOf("}");
-
   if (first < 0 || last <= first) {
     throw new Error("AI가 올바른 JSON을 반환하지 않았어요.");
   }
 
-  return JSON.parse(cleaned.slice(first, last + 1));
+  const source = cleaned.slice(first, last + 1);
+  let fixed = "";
+  let inside = false;
+  let escaped = false;
+
+  for (const ch of source) {
+    if (inside) {
+      if (escaped) {
+        fixed += ch;
+        escaped = false;
+      } else if (ch === "\\") {
+        fixed += ch;
+        escaped = true;
+      } else if (ch === '"') {
+        fixed += ch;
+        inside = false;
+      } else if (ch === "\n") {
+        fixed += "\\n";
+      } else if (ch === "\r") {
+        fixed += "\\r";
+      } else if (ch === "\t") {
+        fixed += "\\t";
+      } else {
+        fixed += ch;
+      }
+    } else {
+      fixed += ch;
+      if (ch === '"') inside = true;
+    }
+  }
+
+  return JSON.parse(fixed);
 }
 
 async function runAI(env, messages, maxTokens = 1800) {
@@ -482,18 +512,18 @@ JSON 형식:
   const data = parseJSON(raw);
 
   const cleanInline = value => String(value || "")
-    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
-    .replace(/\\r/g, "")
-    .replace(/[ \\t]+/g, " ")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/\r/g, "")
+    .replace(/[ \t]+/g, " ")
     .trim();
 
   const articleText = String(data.article || data.summary || "")
-    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
-    .replace(/\\r/g, "")
-    .split("\\n")
-    .map(line => line.replace(/[ \\t]+/g, " ").trim())
-    .join("\\n")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/\r/g, "")
+    .split("\n")
+    .map(line => line.replace(/[ \t]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 
   if (articleText.length < 40) {
