@@ -272,7 +272,35 @@ main {
   background: #fffaf0;
 }
 .ai-box h2 { margin: 0 0 8px; font-size: 21px; }
-.ai-text { white-space: pre-wrap; }
+.ai-text {
+  white-space: normal;
+  font-size: 17px;
+  line-height: 2;
+  color: #292929;
+  overflow-wrap: anywhere;
+}
+.ai-paragraph {
+  margin: 0 0 18px;
+}
+.ai-highlight {
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-color: #e0a900;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
+.term {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.8;
+}
+.term strong {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #735400;
+  font-size: 16px;
+}
 .term { padding: 10px 0; border-top: 1px solid var(--line); }
 .term strong { color: #735400; }
 .source-link {
@@ -767,6 +795,48 @@ async function showArticle(article) {
   await summarize(article);
 }
 
+function renderEasyExplanation(container, text, terms) {
+  container.replaceChildren();
+
+  const sortedTerms = terms
+    .filter(item => item && item.term)
+    .map(item => String(item.term))
+    .sort((a, b) => b.length - a.length);
+
+  const escaped = sortedTerms.map(term =>
+    term.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\async function summarize(article) {")
+  );
+
+  const pattern = escaped.length
+    ? new RegExp("(" + escaped.join("|") + ")", "g")
+    : null;
+
+  String(text).split(/\\n\\s*\\n/).forEach(paragraphText => {
+    const paragraph = document.createElement("p");
+    paragraph.className = "ai-paragraph";
+
+    const parts = pattern
+      ? paragraphText.split(pattern)
+      : [paragraphText];
+
+    parts.forEach(part => {
+      if (!part) return;
+
+      const isTerm = sortedTerms.includes(part);
+      if (isTerm) {
+        const underline = document.createElement("span");
+        underline.className = "ai-highlight";
+        underline.textContent = part;
+        paragraph.appendChild(underline);
+      } else {
+        paragraph.appendChild(document.createTextNode(part));
+      }
+    });
+
+    container.appendChild(paragraph);
+  });
+}
+
 async function summarize(article) {
   $("aiStatus").textContent = "AI가 쉬운 설명을 만들고 있어요…";
   $("aiArticle").textContent = "";
@@ -799,8 +869,11 @@ async function summarize(article) {
         ? data.titleKo
         : "쉬운 설명";
 
-    $("aiArticle").textContent =
-      data.article || "설명을 만들지 못했어요.";
+    renderEasyExplanation(
+      $("aiArticle"),
+      data.article || "설명을 만들지 못했어요.",
+      Array.isArray(data.terms) ? data.terms : []
+    );
 
     if (Array.isArray(data.terms) && data.terms.length) {
       const heading = document.createElement("h3");
