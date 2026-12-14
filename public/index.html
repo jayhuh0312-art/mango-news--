@@ -812,6 +812,8 @@ function renderEasyExplanation(container, text, terms) {
     .replace(/\/n/gi, "\n")
     // 줄바꿈 표식으로 단독 사용된 슬래시도 화면에 남기지 않습니다.
     .replace(/[ \t]*\/[ \t]*(?=\n|$)/g, "\n")
+    // 문단 끝에 AI가 붙인 역슬래시(\\)가 한 개 이상 있으면 제거합니다.
+    .replace(/[ \t]*\\+[ \t]*(?=\n|$)/g, "")
     .trim();
 
   normalizedText.split(/\n\s*\n/).forEach(paragraphText => {
