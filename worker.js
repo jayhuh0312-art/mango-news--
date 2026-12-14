@@ -490,6 +490,86 @@ JSON 형식:
   };
 }
 
+
+async function translateTitles(env, titles) {
+  const cleanTitles = titles
+    .map(value => String(value || "").trim().slice(0, 300))
+    .filter(Boolean)
+    .slice(0, 60);
+
+  if (!cleanTitles.length) return [];
+
+  const cache = caches.default;
+  const results = new Map();
+  const missing = [];
+
+  for (const title of cleanTitles) {
+    const key = "https://mango-news-cache.internal/api/title-translation/" +
+      encodeURIComponent(title);
+    const cached = await cache.match(new Request(key));
+
+    if (cached) {
+      try {
+        const data = await cached.json();
+        if (data.translation) {
+          results.set(title, data.translation);
+          continue;
+        }
+      } catch {}
+    }
+
+    if (!missing.includes(title)) missing.push(title);
+  }
+
+  if (missing.length) {
+    const raw = await runAI(env, [
+      {
+        role: "system",
+        content: `너는 해외 뉴스 제목을 자연스럽고 정확한 한국어로 번역하는 번역가야.
+입력된 제목의 순서를 절대 바꾸지 말고, 제목마다 한국어 번역을 하나씩 만들어.
+인명, 기업명, 국가명, 숫자와 고유명사는 정확히 유지해.
+내용을 요약하거나 사실을 추가하지 말고 제목의 의미를 그대로 번역해.
+결과는 반드시 JSON 배열만 반환해. 예: ["첫 번째 번역","두 번째 번역"]`
+      },
+      {
+        role: "user",
+        content: JSON.stringify(missing)
+      }
+    ], 2500);
+
+    let translated;
+    try {
+      const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+      const start = cleaned.indexOf("[");
+      const end = cleaned.lastIndexOf("]");
+      translated = JSON.parse(cleaned.slice(start, end + 1));
+    } catch {
+      throw new Error("해외 뉴스 제목 번역 결과를 읽지 못했어요.");
+    }
+
+    for (let i = 0; i < missing.length; i++) {
+      const original = missing[i];
+      const translation = String(translated[i] || "").trim() || original;
+      results.set(original, translation);
+
+      const key = "https://mango-news-cache.internal/api/title-translation/" +
+        encodeURIComponent(original);
+      const response = new Response(JSON.stringify({ translation }), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=604800"
+        }
+      });
+      await cache.put(new Request(key), response);
+    }
+  }
+
+  return cleanTitles.map(title => ({
+    original: title,
+    translation: results.get(title) || title
+  }));
+}
+
 async function searchArticleImage(title) {
   const query = String(title || "").trim().slice(0, 160);
 
@@ -575,6 +655,29 @@ export default {
         return jsonResponse({
           articles: [],
           error: "뉴스를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."
+        }, 500);
+      }
+    }
+
+
+    if (url.pathname === "/api/translate-titles") {
+      if (request.method !== "POST") {
+        return jsonResponse({ error: "POST 요청만 사용할 수 있어요." }, 405);
+      }
+
+      try {
+        const body = await request.json();
+        const titles = Array.isArray(body?.titles) ? body.titles : [];
+        if (titles.length > 60) {
+          return jsonResponse({ error: "한 번에 최대 60개까지 번역할 수 있어요." }, 400);
+        }
+
+        const translations = await translateTitles(env, titles);
+        return jsonResponse({ translations });
+      } catch (error) {
+        console.error("해외 제목 번역 오류:", error?.stack || String(error));
+        return jsonResponse({
+          error: String(error?.message || "해외 뉴스 제목을 번역하지 못했어요.")
         }, 500);
       }
     }
