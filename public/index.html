@@ -92,6 +92,52 @@ main {
   background: #fff4c8;
   font-size: 95px;
 }
+.loading-progress {
+  margin: 12px 0 18px;
+  padding: 13px 15px 12px;
+  border: 1px solid #f0d77d;
+  border-radius: 14px;
+  background: #fffaf0;
+}
+.loading-progress[hidden] { display: none !important; }
+.progress-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.progress-percent {
+  color: #8a6500;
+  font-variant-numeric: tabular-nums;
+}
+.progress-track {
+  position: relative;
+  height: 10px;
+  margin: 11px 9px 3px;
+  border-radius: 999px;
+  background: #f0e6ca;
+}
+.progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffd84f, #f3ae00);
+  transition: width .25s ease;
+}
+.progress-mango {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  z-index: 1;
+  font-size: 23px;
+  line-height: 1;
+  transform: translate(-50%, -65%);
+  transition: left .25s ease;
+  filter: drop-shadow(0 2px 1px #00000018);
+}
 .status {
   display: flex;
   justify-content: space-between;
@@ -359,6 +405,16 @@ footer {
       <span id="newsStatus">뉴스를 불러오는 중이에요…</span>
       <span id="regionStatus">국내 · 해외 뉴스</span>
     </div>
+    <div class="loading-progress" id="newsProgress" role="status" aria-live="polite">
+      <div class="progress-heading">
+        <span id="newsProgressLabel">🥭 뉴스를 불러오고 있어요</span>
+        <span class="progress-percent" id="newsProgressPercent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="newsProgressFill"></div>
+        <span class="progress-mango" id="newsProgressMango">🥭</span>
+      </div>
+    </div>
 
     <div class="tabs" id="categoryTabs">
       <button class="tab active" data-category="전체">전체</button>
@@ -397,6 +453,16 @@ footer {
         <div class="ai-box">
           <h2>🥭 AI로 쉽게 설명하기</h2>
           <p id="aiStatus">기사를 쉬운 말로 바꾸고 있어요…</p>
+          <div class="loading-progress" id="aiProgress" hidden role="status" aria-live="polite">
+            <div class="progress-heading">
+              <span id="aiProgressLabel">🥭 기사를 요약하고 있어요</span>
+              <span class="progress-percent" id="aiProgressPercent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="aiProgressFill"></div>
+              <span class="progress-mango" id="aiProgressMango">🥭</span>
+            </div>
+          </div>
           <div id="aiArticle" class="ai-text"></div>
           <div id="aiTerms"></div>
           <button class="btn" id="retryAI" hidden>↻ 다시 시도하기</button>
@@ -423,6 +489,58 @@ const API_IMAGE_SEARCH = "/api/image-search";
 const MAX_ARTICLES = 100;
 
 const $ = id => document.getElementById(id);
+
+const progressTimers = new Map();
+
+function startProgress(id, label) {
+  const box = $(id + "Progress");
+  const fill = $(id + "ProgressFill");
+  const mango = $(id + "ProgressMango");
+  const percent = $(id + "ProgressPercent");
+  const labelNode = $(id + "ProgressLabel");
+  if (!box || !fill || !mango || !percent || !labelNode) return;
+
+  const previous = progressTimers.get(id);
+  if (previous) clearInterval(previous);
+
+  let value = 0;
+  box.hidden = false;
+  labelNode.textContent = label;
+  fill.style.width = "0%";
+  mango.style.left = "0%";
+  percent.textContent = "0%";
+
+  const timer = setInterval(() => {
+    // 진행률은 실제 처리 단계가 끝나기 전 92%에서 잠시 대기합니다.
+    if (value < 92) {
+      value += Math.max(1, Math.ceil((92 - value) * 0.075));
+      value = Math.min(value, 92);
+      fill.style.width = value + "%";
+      mango.style.left = value + "%";
+      percent.textContent = value + "%";
+    }
+  }, 180);
+  progressTimers.set(id, timer);
+}
+
+function finishProgress(id) {
+  const box = $(id + "Progress");
+  const fill = $(id + "ProgressFill");
+  const mango = $(id + "ProgressMango");
+  const percent = $(id + "ProgressPercent");
+  const timer = progressTimers.get(id);
+
+  if (timer) clearInterval(timer);
+  progressTimers.delete(id);
+  if (!box || !fill || !mango || !percent) return;
+
+  fill.style.width = "100%";
+  mango.style.left = "100%";
+  percent.textContent = "100%";
+  setTimeout(() => {
+    box.hidden = true;
+  }, 500);
+}
 
 const state = {
   articles: [],
@@ -687,6 +805,7 @@ function renderNews() {
 }
 
 async function loadNews(force = false) {
+  startProgress("news", "🥭 뉴스를 불러오고 있어요");
   $("newsStatus").textContent = "뉴스를 불러오는 중이에요…";
   $("refreshButton").disabled = true;
 
@@ -752,6 +871,7 @@ async function loadNews(force = false) {
     message.appendChild(retry);
     $("newsGrid").appendChild(message);
   } finally {
+    finishProgress("news");
     $("refreshButton").disabled = false;
   }
 }
@@ -862,6 +982,7 @@ function renderEasyExplanation(container, text, terms) {
 }
 
 async function summarize(article) {
+  startProgress("ai", "🥭 기사를 요약하고 있어요");
   $("aiStatus").textContent = "AI가 쉬운 설명을 만들고 있어요…";
   $("aiArticle").textContent = "";
   $("aiTerms").replaceChildren();
@@ -886,8 +1007,12 @@ async function summarize(article) {
       );
     }
 
-    if (state.currentArticle?.url !== article.url) return;
+    if (state.currentArticle?.url !== article.url) {
+      finishProgress("ai");
+      return;
+    }
 
+    finishProgress("ai");
     $("aiStatus").textContent =
       data.titleKo && data.titleKo !== article.title
         ? data.titleKo
@@ -919,6 +1044,7 @@ async function summarize(article) {
       });
     }
   } catch (error) {
+    finishProgress("ai");
     if (state.currentArticle?.url !== article.url) return;
 
     $("aiStatus").textContent =
