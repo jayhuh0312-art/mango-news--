@@ -406,32 +406,58 @@ function parseJSON(raw) {
   const source = cleaned.slice(first, last + 1);
   let fixed = "";
   let inside = false;
-  let escaped = false;
 
-  for (const ch of source) {
-    if (inside) {
-      if (escaped) {
-        fixed += ch;
-        escaped = false;
-      } else if (ch === "\\") {
-        fixed += ch;
-        escaped = true;
-      } else if (ch === '"') {
-        fixed += ch;
-        inside = false;
-      } else if (ch === "\n") {
-        fixed += "\\n";
-      } else if (ch === "\r") {
-        fixed += "\\r";
-      } else if (ch === "\t") {
-        fixed += "\\t";
-      } else {
-        fixed += ch;
-      }
-    } else {
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+
+    if (!inside) {
       fixed += ch;
       if (ch === '"') inside = true;
+      continue;
     }
+
+    if (ch === '"') {
+      fixed += ch;
+      inside = false;
+      continue;
+    }
+
+    if (ch === "\n") {
+      fixed += "\\n";
+      continue;
+    }
+    if (ch === "\r") {
+      fixed += "\\r";
+      continue;
+    }
+    if (ch === "\t") {
+      fixed += "\\t";
+      continue;
+    }
+
+    if (ch === "\\") {
+      const next = source[i + 1];
+      const validEscape = next === '"' || next === "\\" ||
+        next === "/" || next === "b" || next === "f" ||
+        next === "n" || next === "r" || next === "t";
+      const validUnicode = next === "u" &&
+        /^[0-9a-fA-F]{4}$/.test(source.slice(i + 2, i + 6));
+
+      if (validEscape || validUnicode) {
+        fixed += ch + next;
+        i++;
+        if (validUnicode) {
+          fixed += source.slice(i + 1, i + 5);
+          i += 4;
+        }
+      } else {
+        // JSON에서 허용되지 않는 역슬래시는 문자 그대로 보존합니다.
+        fixed += "\\\\";
+      }
+      continue;
+    }
+
+    fixed += ch;
   }
 
   return JSON.parse(fixed);
