@@ -11,7 +11,7 @@
   "theme_color": "#ffc928",
   "icons": [
     {
-      "src": "/icons/mango.svg",
+      "src": "/icons/mango-app-v2.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
