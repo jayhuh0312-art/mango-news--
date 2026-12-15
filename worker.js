@@ -1,3 +1,4 @@
+import { sendPushNotification } from "@mmmike/web-push/send";
 
 const CACHE_KEY = "https://mango-news-cache.internal/api/news";
 const CACHE_SECONDS = 120;
@@ -735,9 +736,200 @@ async function searchArticleImage(title) {
   }
 }
 
+
+async function pushSubscriptionId(endpoint) {
+  const bytes = new TextEncoder().encode(endpoint);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map(value => value.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function listPushSubscriptions(env) {
+  const subscriptions = [];
+  let cursor;
+
+  do {
+    const page = await env.NEWS_KV.list({
+      prefix: "push:subscription:",
+      limit: 1000,
+      ...(cursor ? { cursor } : {})
+    });
+
+    for (const item of page.keys) {
+      const value = await env.NEWS_KV.get(item.name);
+      if (!value) continue;
+      try {
+        subscriptions.push({
+          key: item.name,
+          subscription: JSON.parse(value)
+        });
+      } catch {
+        await env.NEWS_KV.delete(item.name);
+      }
+    }
+
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+
+  return subscriptions;
+}
+
+async function checkForNewNewsAndNotify(env, ctx) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
+    console.error("푸시 알림 키가 설정되지 않았어요.");
+    return;
+  }
+
+  const response = await getNews(ctx, true);
+  if (!response.ok) {
+    console.error("새 뉴스 확인에 실패했어요:", response.status);
+    return;
+  }
+
+  const data = await response.json();
+  const articles = Array.isArray(data.articles) ? data.articles : [];
+  if (!articles.length) return;
+
+  const currentKeys = articles.map(article =>
+    String(article.url || "").split("?")[0].replace(/\/$/, "")
+  ).filter(Boolean);
+
+  const previousRaw = await env.NEWS_KV.get("push:known-articles");
+
+  // 첫 실행은 기존 기사를 저장만 하고 알림을 보내지 않습니다.
+  if (!previousRaw) {
+    await env.NEWS_KV.put(
+      "push:known-articles",
+      JSON.stringify(currentKeys.slice(0, 500))
+    );
+    console.log("푸시 알림 기준 뉴스 목록을 저장했어요.");
+    return;
+  }
+
+  let previousKeys = [];
+  try {
+    previousKeys = JSON.parse(previousRaw);
+    if (!Array.isArray(previousKeys)) previousKeys = [];
+  } catch {
+    previousKeys = [];
+  }
+
+  const known = new Set(previousKeys);
+  const freshArticles = articles.filter(article => {
+    const key = String(article.url || "").split("?")[0].replace(/\/$/, "");
+    return key && !known.has(key);
+  });
+
+  const mergedKeys = [...new Set([...currentKeys, ...previousKeys])].slice(0, 500);
+  await env.NEWS_KV.put("push:known-articles", JSON.stringify(mergedKeys));
+
+  if (!freshArticles.length) return;
+
+  const subscriptions = await listPushSubscriptions(env);
+  if (!subscriptions.length) return;
+
+  const articleCount = freshArticles.length;
+  const body = articleCount === 1
+    ? "새 경제·주식 뉴스가 올라왔어요. 망고뉴스에서 확인해 보세요!"
+    : "새 경제·주식 뉴스 " + articleCount + "개가 올라왔어요. 망고뉴스에서 확인해 보세요!";
+
+  const vapid = {
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY,
+    subject: env.VAPID_SUBJECT || "https://mango-news.jayhuh0312.workers.dev/"
+  };
+
+  await Promise.all(subscriptions.map(async item => {
+    try {
+      const delivered = await sendPushNotification(
+        item.subscription,
+        {
+          title: "🥭 망고뉴스 · 새 뉴스 도착!",
+          body,
+          url: "/",
+          tag: "mango-news-new-articles"
+        },
+        vapid
+      );
+
+      if (!delivered) {
+        await env.NEWS_KV.delete(item.key);
+      }
+    } catch (error) {
+      console.error("푸시 전송 실패:", error?.message || String(error));
+    }
+  }));
+
+  console.log("새 뉴스 " + articleCount + "개를 구독자 " + subscriptions.length + "명에게 알림 전송했어요.");
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+
+    if (url.pathname === "/api/push/config") {
+      if (request.method !== "GET") {
+        return jsonResponse({ error: "GET 요청만 사용할 수 있어요." }, 405);
+      }
+      if (!env.VAPID_PUBLIC_KEY) {
+        return jsonResponse({ error: "푸시 알림 설정이 아직 완료되지 않았어요." }, 503);
+      }
+      return jsonResponse({ publicKey: env.VAPID_PUBLIC_KEY });
+    }
+
+    if (url.pathname === "/api/push/subscribe") {
+      if (request.method !== "POST") {
+        return jsonResponse({ error: "POST 요청만 사용할 수 있어요." }, 405);
+      }
+      try {
+        const subscription = await request.json();
+        const endpoint = String(subscription?.endpoint || "");
+        if (
+          !endpoint.startsWith("https://") ||
+          !subscription?.keys?.p256dh ||
+          !subscription?.keys?.auth
+        ) {
+          return jsonResponse({ error: "올바른 알림 구독 정보가 아니에요." }, 400);
+        }
+        const id = await pushSubscriptionId(endpoint);
+        await env.NEWS_KV.put(
+          "push:subscription:" + id,
+          JSON.stringify({
+            endpoint,
+            expirationTime: subscription.expirationTime || null,
+            keys: {
+              p256dh: subscription.keys.p256dh,
+              auth: subscription.keys.auth
+            }
+          })
+        );
+        return jsonResponse({ ok: true });
+      } catch (error) {
+        console.error("푸시 구독 저장 오류:", error?.stack || String(error));
+        return jsonResponse({ error: "알림 구독을 저장하지 못했어요." }, 500);
+      }
+    }
+
+    if (url.pathname === "/api/push/unsubscribe") {
+      if (request.method !== "POST") {
+        return jsonResponse({ error: "POST 요청만 사용할 수 있어요." }, 405);
+      }
+      try {
+        const body = await request.json();
+        const endpoint = String(body?.endpoint || "");
+        if (!endpoint.startsWith("https://")) {
+          return jsonResponse({ error: "올바른 구독 주소가 아니에요." }, 400);
+        }
+        const id = await pushSubscriptionId(endpoint);
+        await env.NEWS_KV.delete("push:subscription:" + id);
+        return jsonResponse({ ok: true });
+      } catch (error) {
+        console.error("푸시 구독 해제 오류:", error?.stack || String(error));
+        return jsonResponse({ error: "알림 구독을 해제하지 못했어요." }, 500);
+      }
+    }
 
     if (url.pathname === "/api/news") {
       if (request.method !== "GET") {
@@ -865,5 +1057,9 @@ export default {
         "Content-Type": "text/plain; charset=utf-8"
       }
     });
+  },
+
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(checkForNewNewsAndNotify(env, ctx));
   }
 };
