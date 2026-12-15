@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="72" fill="#fff"/>
+<g stroke="#e9e9e9" stroke-width="3"><path d="M34 100H478M34 190H478M34 280H478"/></g>
+<path d="M40 278 105 238 163 250 225 185 285 201 350 125 412 138 470 55" fill="none" stroke="#42bd62" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m432 58 40-7-6 40" fill="none" stroke="#42bd62" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<g stroke-width="7" stroke-linecap="round">
+ <g stroke="#e34e4e" fill="#e34e4e"><path d="M76 256V203M76 218h20v31H76Z"/><path d="M171 225V157M171 177h20v39h-20Z"/><path d="M269 177V112M269 132h20v36h-20Z"/><path d="M367 124V65M367 84h20v34h-20Z"/></g>
+ <g stroke="#367fe5" fill="#367fe5"><path d="M123 248V185M123 202h20v37h-20Z"/><path d="M220 202V139M220 157h20v37h-20Z"/><path d="M318 151V91M318 108h20v36h-20Z"/><path d="M415 104V47M415 64h20v33h-20Z"/></g>
+</g>
+<!-- money bundles at the bottom -->
+<g stroke="#82975b" stroke-width="5">
+ <rect x="30" y="373" width="210" height="91" rx="12" fill="#c8d99a"/>
+ <rect x="269" y="373" width="213" height="91" rx="12" fill="#c8d99a"/>
+ <path d="M112 373v91M350 373v91" stroke="#fff4cf" stroke-width="16"/>
+ <ellipse cx="75" cy="417" rx="22" ry="13" fill="#e9d68d"/>
+ <ellipse cx="430" cy="417" rx="22" ry="13" fill="#e9d68d"/>
+</g>
+<!-- actual mango emoji glyph, not a hand-drawn fruit -->
+<text x="256" y="329" text-anchor="middle" font-size="202" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif">🥭</text>
+</svg>
