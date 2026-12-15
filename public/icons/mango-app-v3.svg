@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe96a"/><stop offset="1" stop-color="#ffbf19"/></linearGradient>
- <linearGradient id="fruit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff16b"/><stop offset=".42" stop-color="#ffbf22"/><stop offset="1" stop-color="#f27b16"/></linearGradient>
+ <linearGradient id="cash" x2="0" y2="1"><stop stop-color="#d9e9a5"/><stop offset="1" stop-color="#91b66a"/></linearGradient>
+ <linearGradient id="mango" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff36c"/><stop offset=".5" stop-color="#ffc21c"/><stop offset="1" stop-color="#f47a18"/></linearGradient>
 </defs>
-<rect width="512" height="512" rx="96" fill="url(#bg)"/>
-<g fill="none" stroke="#fff9d5" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity=".82">
- <path d="M65 344V273h55v71M145 344V232h55v112M225 344V190h55v154M305 344V145h55v199M385 344V104h55v240"/>
- <path d="m67 218 90-67 68 26 94-91 70 30 65-57" stroke-width="10"/>
+<rect width="512" height="512" rx="86" fill="#fff"/>
+<!-- subtle chart grid -->
+<g stroke="#e8e8e8" stroke-width="5"><path d="M38 115H474M38 205H474M38 295H474"/></g>
+<!-- ascending candlesticks -->
+<g stroke-linecap="round" stroke-width="8">
+ <g stroke="#e54848" fill="#e54848"><path d="M65 300V237M65 275h22v35H65Z"/><path d="M154 265V194M154 218h22v39h-22Z"/><path d="M246 220V139M246 169h22v42h-22Z"/><path d="M338 174V91M338 115h22v48h-22Z"/><path d="M424 130V48M424 73h22v48h-22Z"/></g>
+ <g stroke="#397fe6" fill="#397fe6"><path d="M108 284V222M108 242h22v35h-22Z"/><path d="M200 244V173M200 190h22v42h-22Z"/><path d="M292 194V119M292 140h22v42h-22Z"/><path d="M382 151V75M382 96h22v43h-22Z"/></g>
 </g>
-<!-- mango leaf and stem -->
-<path d="M248 105c-10-37 13-66 54-72-3 36-21 62-54 72Z" fill="#278344" stroke="#176332" stroke-width="8"/>
-<path d="M250 111c-13-12-25-20-40-25" fill="none" stroke="#76501d" stroke-width="12" stroke-linecap="round"/>
-<!-- unmistakably asymmetric mango silhouette -->
-<path d="M245 121
- C190 91 119 117 88 185
- C49 271 99 385 194 426
- C270 459 365 423 412 350
- C459 278 425 181 353 139
- C317 118 279 111 245 121Z"
- fill="url(#fruit)" stroke="#9a4d0a" stroke-width="13" stroke-linejoin="round"/>
-<path d="M128 195c24-42 60-62 101-64" fill="none" stroke="#fff8b4" stroke-width="17" stroke-linecap="round" opacity=".8"/>
-<!-- dollar mark directly on fruit, no coin -->
-<path d="M276 191v126M330 220c-9-21-30-31-56-31-31 0-53 16-53 40 0 25 20 35 55 44l21 6c30 8 45 20 45 43 0 28-25 46-62 46-32 0-56-14-66-39"
- fill="none" stroke="#fff9df" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M276 191v126M330 220c-9-21-30-31-56-31-31 0-53 16-53 40 0 25 20 35 55 44l21 6c30 8 45 20 45 43 0 28-25 46-62 46-32 0-56-14-66-39"
- fill="none" stroke="#9b570d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M49 318C129 284 162 267 219 222S326 151 455 37" fill="none" stroke="#61c96c" stroke-width="10" stroke-linecap="round"/>
+<path d="m423 42 38-12-5 41" fill="none" stroke="#61c96c" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- cash bundles along bottom -->
+<g stroke="#819b5b" stroke-width="5" stroke-linejoin="round">
+ <g fill="url(#cash)"><rect x="28" y="369" width="178" height="67" rx="12"/><rect x="48" y="345" width="178" height="67" rx="12"/><rect x="270" y="356" width="210" height="77" rx="12"/><rect x="293" y="330" width="184" height="76" rx="12"/></g>
+ <g fill="none" stroke="#f6f0c5" stroke-width="14"><path d="M104 348v88M350 332v101"/></g>
+ <g fill="#e8d88b" stroke="#819b5b" stroke-width="4"><ellipse cx="137" cy="379" rx="20" ry="12"/><ellipse cx="387" cy="365" rx="22" ry="13"/></g>
+</g>
+<!-- centered mango emoji-like fruit -->
+<path d="M252 111c-5-24 10-43 33-48-2 24-14 42-33 48Z" fill="#328b45" stroke="#246a35" stroke-width="5"/>
+<path d="M247 121c-67-28-132 24-139 100-9 88 46 159 126 164 79 5 147-53 153-132 7-85-51-146-117-139-8 1-16 3-23 7Z" fill="url(#mango)" stroke="#a84d13" stroke-width="9"/>
+<path d="M144 205c20-37 49-54 81-56" fill="none" stroke="#fff8bd" stroke-width="12" stroke-linecap="round" opacity=".9"/>
+<path d="M190 274c11-15 26-23 44-23M286 275c7 7 11 16 12 27" fill="none" stroke="#8b4a13" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+<g fill="#fff" opacity=".75"><circle cx="176" cy="304" r="7"/><circle cx="320" cy="331" r="6"/></g>
 </svg>
