@@ -642,6 +642,7 @@ function normalise(article) {
     ...article,
     title,
     originalTitle: article.originalTitle || title,
+    displayTitle: title,
     description: String(article.description || "").trim(),
     url: String(article.url || article.link || "").trim(),
     domain: article.domain || article.source || "뉴스",
@@ -818,7 +819,7 @@ function renderNews() {
     meta.append(category, source, date);
 
     const title = document.createElement("h3");
-    title.textContent = article.title;
+    title.textContent = article.displayTitle || article.title;
 
     const description = document.createElement("p");
     description.textContent = article.description ||
@@ -843,6 +844,46 @@ function renderNews() {
   grid.appendChild(fragment);
 }
 
+async function translateInternationalTitles(articles) {
+  const overseas = articles.filter(article => article.region === "해외");
+  if (!overseas.length) return;
+
+  // 번역 API는 한 번에 최대 60개까지 처리하므로 나누어 요청합니다.
+  for (let start = 0; start < overseas.length; start += 60) {
+    const batch = overseas.slice(start, start + 60);
+    try {
+      const response = await fetch("/api/translate-titles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titles: batch.map(article => article.originalTitle || article.title)
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("해외 기사 제목 번역 요청에 실패했어요.");
+      }
+
+      const data = await response.json();
+      const translations = new Map(
+        (Array.isArray(data.translations) ? data.translations : [])
+          .map(item => [item.original, item.translation])
+      );
+
+      for (const article of batch) {
+        const original = article.originalTitle || article.title;
+        article.displayTitle = translations.get(original) || original;
+      }
+    } catch (error) {
+      console.error("홈 화면 제목 번역 오류:", error);
+      // 번역 서버에 문제가 있어도 뉴스 목록 자체는 표시합니다.
+      for (const article of batch) {
+        article.displayTitle = article.originalTitle || article.title;
+      }
+    }
+  }
+}
+
 async function loadNews(force = false) {
   startProgress("news", "🥭 뉴스를 불러오고 있어요");
   $("newsStatus").textContent = "뉴스를 불러오는 중이에요…";
@@ -865,6 +906,9 @@ async function loadNews(force = false) {
     state.articles = data.articles
       .map(normalise)
       .filter(article => article.title && article.url);
+
+    $("newsStatus").textContent = "뉴스를 불러왔어요. 해외 제목을 한국어로 번역하고 있어요…";
+    await translateInternationalTitles(state.articles);
 
     const economyCount = state.articles.filter(
       a => a.category === "경제"
@@ -921,7 +965,7 @@ async function showArticle(article) {
   $("homeView").classList.add("hidden");
   $("detailView").classList.add("visible");
 
-  $("detailTitle").textContent = article.title;
+  $("detailTitle").textContent = article.displayTitle || article.title;
   $("detailCategory").textContent = article.category;
   $("detailMeta").textContent =
     article.domain + " · " + formatDate(article.date);
