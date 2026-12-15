@@ -16,5 +16,5 @@
  <ellipse cx="430" cy="417" rx="22" ry="13" fill="#e9d68d"/>
 </g>
 <!-- actual mango emoji glyph, not a hand-drawn fruit -->
-<text x="256" y="329" text-anchor="middle" font-size="202" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif">🥭</text>
+<text x="256" y="390" text-anchor="middle" font-size="340" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif">🥭</text>
 </svg>
