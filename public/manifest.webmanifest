@@ -1,0 +1,20 @@
+{
+  "name": "MANGO NEWS",
+  "short_name": "망고뉴스",
+  "description": "경제와 주식 뉴스를 쉽게 읽는 망고뉴스",
+  "lang": "ko-KR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffdf6",
+  "theme_color": "#ffc928",
+  "icons": [
+    {
+      "src": "/icons/mango.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
