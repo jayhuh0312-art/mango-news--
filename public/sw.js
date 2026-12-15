@@ -1,4 +1,4 @@
-const CACHE_NAME = "mango-news-pwa-v3";
+const CACHE_NAME = "mango-news-pwa-v4";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/mango.svg"];
 
 self.addEventListener("install", event => {
