@@ -5,7 +5,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-10-19",
   "vars": {
-    "VAPID_PUBLIC_KEY": "BFEwaOZuWcOtu8tnBQhyBdt_mTpI_CbeSrttRt4S_wuIuAWxYCfz82qQaN-r2TqdZNP0efujNomvFxQaS3eaBhQ",
+    "VAPID_PUBLIC_KEY": "BJy243nGgz6SY89MaZ5GXNhwTWPfwnORAjiH9Fe1DY9ZLSkHo-48q_6WLdTroWcxE8xjpJNhOh5cO6M9d33hbI4",
     "VAPID_SUBJECT": "https://mango-news.jayhuh0312.workers.dev/"
   },
   "triggers": {
