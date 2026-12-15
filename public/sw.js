@@ -1,5 +1,5 @@
-const CACHE_NAME = "mango-news-pwa-v6";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/mango-app-v3.svg"];
+const CACHE_NAME = "mango-news-pwa-v7";
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/mango-emoji-v4.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -47,8 +47,8 @@ self.addEventListener("push", event => {
   const title = data.title || "🥭 망고뉴스";
   const options = {
     body: data.body || "새로운 뉴스가 도착했어요. 확인해 보세요!",
-    icon: "/icons/mango-app-v3.svg",
-    badge: "/icons/mango-app-v3.svg",
+    icon: "/icons/mango-emoji-v4.svg",
+    badge: "/icons/mango-emoji-v4.svg",
     data: { url: data.url || "/" },
     tag: data.tag || "mango-news-update",
     renotify: true
