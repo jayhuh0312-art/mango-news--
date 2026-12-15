@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe96a"/><stop offset="1" stop-color="#ffbf19"/></linearGradient>
+ <linearGradient id="fruit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff16b"/><stop offset=".42" stop-color="#ffbf22"/><stop offset="1" stop-color="#f27b16"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="96" fill="url(#bg)"/>
+<g fill="none" stroke="#fff9d5" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity=".82">
+ <path d="M65 344V273h55v71M145 344V232h55v112M225 344V190h55v154M305 344V145h55v199M385 344V104h55v240"/>
+ <path d="m67 218 90-67 68 26 94-91 70 30 65-57" stroke-width="10"/>
+</g>
+<!-- mango leaf and stem -->
+<path d="M248 105c-10-37 13-66 54-72-3 36-21 62-54 72Z" fill="#278344" stroke="#176332" stroke-width="8"/>
+<path d="M250 111c-13-12-25-20-40-25" fill="none" stroke="#76501d" stroke-width="12" stroke-linecap="round"/>
+<!-- unmistakably asymmetric mango silhouette -->
+<path d="M245 121
+ C190 91 119 117 88 185
+ C49 271 99 385 194 426
+ C270 459 365 423 412 350
+ C459 278 425 181 353 139
+ C317 118 279 111 245 121Z"
+ fill="url(#fruit)" stroke="#9a4d0a" stroke-width="13" stroke-linejoin="round"/>
+<path d="M128 195c24-42 60-62 101-64" fill="none" stroke="#fff8b4" stroke-width="17" stroke-linecap="round" opacity=".8"/>
+<!-- dollar mark directly on fruit, no coin -->
+<path d="M276 191v126M330 220c-9-21-30-31-56-31-31 0-53 16-53 40 0 25 20 35 55 44l21 6c30 8 45 20 45 43 0 28-25 46-62 46-32 0-56-14-66-39"
+ fill="none" stroke="#fff9df" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M276 191v126M330 220c-9-21-30-31-56-31-31 0-53 16-53 40 0 25 20 35 55 44l21 6c30 8 45 20 45 43 0 28-25 46-62 46-32 0-56-14-66-39"
+ fill="none" stroke="#9b570d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
