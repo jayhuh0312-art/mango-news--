@@ -737,6 +737,23 @@ async function searchArticleImage(title) {
 }
 
 
+function isAllowedPushEndpoint(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === "https:" && (
+      host === "fcm.googleapis.com" ||
+      host === "updates.push.services.mozilla.com" ||
+      host === "push.services.mozilla.com" ||
+      host === "web.push.apple.com" ||
+      host.endsWith(".push.apple.com") ||
+      host.endsWith(".notify.windows.com")
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function pushSubscriptionId(endpoint) {
   const bytes = new TextEncoder().encode(endpoint);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -887,7 +904,7 @@ export default {
         const subscription = await request.json();
         const endpoint = String(subscription?.endpoint || "");
         if (
-          !endpoint.startsWith("https://") ||
+          !isAllowedPushEndpoint(endpoint) ||
           !subscription?.keys?.p256dh ||
           !subscription?.keys?.auth
         ) {
@@ -919,7 +936,7 @@ export default {
       try {
         const body = await request.json();
         const endpoint = String(body?.endpoint || "");
-        if (!endpoint.startsWith("https://")) {
+        if (!isAllowedPushEndpoint(endpoint)) {
           return jsonResponse({ error: "올바른 구독 주소가 아니에요." }, 400);
         }
         const id = await pushSubscriptionId(endpoint);
@@ -1060,6 +1077,8 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(checkForNewNewsAndNotify(env, ctx));
+    ctx.waitUntil(checkForNewNewsAndNotify(env, ctx).catch(error => {
+      console.error("예약된 뉴스 알림 작업 실패:", error?.stack || String(error));
+    }));
   }
 };
