@@ -152,6 +152,24 @@ main {
   color: var(--muted);
   font-size: 13px;
 }
+.notification-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 18px;
+  padding: 13px 15px;
+  border: 1px solid #f0d77d;
+  border-radius: 14px;
+  background: #fffaf0;
+}
+.notification-panel strong { font-size: 14px; }
+.notification-panel p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.notification-panel .btn { flex: 0 0 auto; }
 .tabs {
   display: flex;
   gap: 8px;
@@ -400,6 +418,8 @@ footer {
   .card-image { height: 215px; }
   .hero { padding: 20px; }
   .hero-art { display: none; }
+  .notification-panel { align-items: flex-start; flex-direction: column; }
+  .notification-panel .btn { width: 100%; }
 }
 </style>
 </head>
@@ -431,6 +451,13 @@ footer {
     <div class="status">
       <span id="newsStatus">뉴스를 불러오는 중이에요…</span>
       <span id="regionStatus">국내 · 해외 뉴스</span>
+    </div>
+    <div class="notification-panel">
+      <div>
+        <strong>🥭 새 뉴스 알림</strong>
+        <p id="notificationStatus">새 경제·주식 뉴스가 올라오면 알려드릴게요.</p>
+      </div>
+      <button class="btn dark" id="notificationButton" type="button">🔔 알림 켜기</button>
     </div>
     <div class="loading-progress" id="newsProgress" role="status" aria-live="polite">
       <div class="progress-heading">
@@ -597,6 +624,111 @@ const CATEGORY_ORDER = {
   "정치": 5,
   "일반": 6
 };
+
+
+let newsPushEnabled = false;
+
+function updateNotificationUI(message, enabled = newsPushEnabled) {
+  newsPushEnabled = enabled;
+  const button = $("notificationButton");
+  const status = $("notificationStatus");
+  if (!button || !status) return;
+  button.textContent = enabled ? "🔕 알림 끄기" : "🔔 알림 켜기";
+  status.textContent = message;
+  button.disabled = false;
+}
+
+async function savePushSubscription(subscription) {
+  const response = await fetch("/api/push/subscribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(subscription.toJSON())
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error || "알림 구독을 저장하지 못했어요.");
+  }
+}
+
+async function enableNewsNotifications() {
+  const button = $("notificationButton");
+  button.disabled = true;
+  $("notificationStatus").textContent = "알림 설정을 준비하고 있어요…";
+
+  try {
+    if (!("Notification" in window) || !("PushManager" in window)) {
+      throw new Error("현재 브라우저에서는 새 뉴스 알림을 지원하지 않아요.");
+    }
+
+    let permission = Notification.permission;
+    if (permission === "default") {
+      permission = await Notification.requestPermission();
+    }
+    if (permission !== "granted") {
+      throw new Error("알림 권한이 허용되지 않았어요. 휴대폰 설정에서 망고뉴스 알림을 허용해 주세요.");
+    }
+
+    const registration = await navigator.serviceWorker.register("/sw.js");
+    const readyRegistration = await navigator.serviceWorker.ready;
+    const configResponse = await fetch("/api/push/config", { cache: "no-store" });
+    const config = await configResponse.json();
+    if (!configResponse.ok || !config.publicKey) {
+      throw new Error(config.error || "알림 서버 설정을 불러오지 못했어요.");
+    }
+
+    let subscription = await readyRegistration.pushManager.getSubscription();
+    if (!subscription) {
+      const padding = "=".repeat((4 - (config.publicKey.length % 4)) % 4);
+      const base64 = (config.publicKey + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(base64);
+      const applicationServerKey = Uint8Array.from(raw, char => char.charCodeAt(0));
+      subscription = await readyRegistration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey
+      });
+    }
+
+    await savePushSubscription(subscription);
+    updateNotificationUI("알림이 켜졌어요! 새 뉴스가 올라오면 알려드릴게요.", true);
+  } catch (error) {
+    updateNotificationUI(error.message || "알림을 켜지 못했어요.", false);
+  }
+}
+
+async function disableNewsNotifications() {
+  const button = $("notificationButton");
+  button.disabled = true;
+  $("notificationStatus").textContent = "알림을 끄고 있어요…";
+
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) {
+      await fetch("/api/push/unsubscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: subscription.endpoint })
+      });
+      await subscription.unsubscribe();
+    }
+    updateNotificationUI("새 뉴스 알림을 껐어요.", false);
+  } catch (error) {
+    updateNotificationUI(error.message || "알림을 끄지 못했어요.", newsPushEnabled);
+  }
+}
+
+async function syncNewsNotificationState() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription();
+    if (!subscription) return;
+    await savePushSubscription(subscription);
+    updateNotificationUI("알림이 켜져 있어요. 새 뉴스가 올라오면 알려드릴게요.", true);
+  } catch (error) {
+    console.warn("알림 상태를 확인하지 못했어요:", error);
+  }
+}
 
 function formatDate(value) {
   if (!value) return "";
@@ -1181,6 +1313,10 @@ $("categoryTabs").addEventListener("click", event => {
 });
 
 $("refreshButton").addEventListener("click", () => loadNews(true));
+$("notificationButton").addEventListener("click", () => {
+  if (newsPushEnabled) disableNewsNotifications();
+  else enableNewsNotifications();
+});
 $("homeButton").addEventListener("click", showHome);
 $("backButton").addEventListener("click", showHome);
 
@@ -1199,10 +1335,13 @@ $("retryAI").addEventListener("click", () => {
 });
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(error => {
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("/sw.js");
+      await syncNewsNotificationState();
+    } catch (error) {
       console.error("앱 기능을 준비하지 못했어요:", error);
-    });
+    }
   });
 }
 
