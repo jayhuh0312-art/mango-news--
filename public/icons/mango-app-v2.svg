@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#ffe85a"/><stop offset="1" stop-color="#ffb900"/></linearGradient>
+ <linearGradient id="mango" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff36a"/><stop offset=".48" stop-color="#ffbd18"/><stop offset="1" stop-color="#f07812"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff28a"/><stop offset="1" stop-color="#e99a00"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="92" fill="url(#bg)"/>
+<g fill="none" stroke="#fff8c9" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+ <path d="M28 274 117 190l52 35 90-110 82 67 91-94"/>
+ <path d="M76 345V286h44v59M154 345V252h44v93M232 345V205h44v140M310 345V169h44v176M388 345V125h44v220"/>
+</g>
+<g fill="url(#gold)" stroke="#9b5a09" stroke-width="8">
+ <rect x="39" y="354" width="434" height="67" rx="15"/>
+ <path d="M39 375h434M39 400h434" fill="none" stroke="#fff0a0" stroke-width="5"/>
+ <ellipse cx="95" cy="354" rx="56" ry="17"/><ellipse cx="95" cy="354" rx="37" ry="9" fill="#fff2a3" stroke-width="4"/>
+ <ellipse cx="415" cy="354" rx="56" ry="17"/><ellipse cx="415" cy="354" rx="37" ry="9" fill="#fff2a3" stroke-width="4"/>
+</g>
+<path d="M251 112c-6-33 16-54 48-56-2 29-18 49-48 56Z" fill="#328d3e" stroke="#245a2a" stroke-width="8"/>
+<path d="M247 119c-96-36-170 39-164 151 6 113 80 174 174 159 101-16 156-102 135-199-18-81-75-132-145-111Z" fill="url(#mango)" stroke="#7b390b" stroke-width="13"/>
+<path d="M133 187c27-43 68-60 109-57" fill="none" stroke="#fff7b5" stroke-width="16" stroke-linecap="round" opacity=".85"/>
+<path d="M194 322c0 31 24 49 62 49s63-18 63-49c0-26-17-39-56-49l-19-5c-21-6-28-12-28-22 0-12 11-20 30-20 20 0 32 9 35 25h35c-3-34-27-56-65-60v-29h-32v30c-37 5-59 26-59 57 0 27 17 43 54 53l23 6c20 6 27 12 27 22 0 13-12 21-33 21-22 0-35-10-37-29Z" fill="#fffbe6" stroke="#a75a0b" stroke-width="7" stroke-linejoin="round"/>
+<g fill="#fff9c7" opacity=".95"><path d="m69 92 8 21 21 8-21 8-8 21-8-21-21-8 21-8Z"/><path d="m438 209 6 15 15 6-15 6-6 15-6-15-15-6 15-6Z"/></g>
+</svg>
